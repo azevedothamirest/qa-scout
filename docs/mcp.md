@@ -93,6 +93,7 @@ Dicas:
 | `qa-scout` não aparece conectado no `claude mcp list` | Confira o Node (`node -v`, 18+) e rode o comando de instalação de novo. |
 | A primeira sessão demora ou dá erro ao abrir o navegador | Rode `npx playwright install chromium` e peça de novo. |
 | "Não encontrei o elemento" | O Claude vai reler a tela e tentar de novo; se a página carrega devagar, peça para ele esperar e usar `ver_pagina`. |
+| O relatório traz algo que a versão atual já não registra (ex.: fonte com `ERR_CACHE_MISS` como bug) | O MCP está rodando uma cópia antiga do QA Scout. Confira a versão no topo do PDF (desde a 1.2.4) ou em `claude mcp list`/logs; se for antiga, rode o comando de instalação de novo e, no `npx`, apague a pasta `_npx` do cache do npm (`npm config get cache`). |
 | O navegador fechou no meio | A próxima ferramenta abre de novo; a sessão em andamento continua no painel. |
 
 ## Para quem desenvolve

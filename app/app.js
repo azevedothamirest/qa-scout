@@ -705,7 +705,7 @@ function docImpressao(s){
       ${notas.filter(n=>n.type===k).map(n=>`<div class="doc-nota"><time>${fmtT(n.t)}</time><div><p>${esc(n.text)}</p>${n.url?`<small>${esc(n.url)}</small>`:''}${n.imgs&&n.imgs.length?`<div class="doc-imgs">${n.imgs.filter(imgOk).map(src=>`<img src="${esc(src)}" alt="">`).join('')}</div>`:''}</div></div>`).join('')}
     </section>`).join('') || `<p class="doc-vazio">${t('Nenhuma nota registrada nessa sessão.')}</p>`;
   return `<article class="doc" aria-hidden="true">
-    <header class="doc-topo">${LOGO_DOC}<div><b>QA Scout</b><span>${t('Relatório de sessão exploratória')}</span></div><div class="doc-data">${fmtDate(s.startedAt)}</div></header>
+    <header class="doc-topo">${LOGO_DOC}<div><b>QA Scout</b><span>${t('Relatório de sessão exploratória')}${s.versao?' · v'+esc(s.versao):''}</span></div><div class="doc-data">${fmtDate(s.startedAt)}</div></header>
     <h1>${esc(s.area)}</h1>
     <div class="doc-charter"><span>Charter</span><p>${charterHtml(s.charter)}.</p></div>
     <dl class="doc-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
@@ -802,6 +802,8 @@ function toMarkdown(s, onlyBugs=false){
 }
 
 /* ---------- bug pronto para o Jira ou GitHub ---------- */
+// Versão do QA Scout que gravou a sessão: vai no relatório para saber se uma captura estranha vem de cópia antiga.
+function versaoApp(){ try { return EXT ? chrome.runtime.getManifest().version : ''; } catch(e){ return ''; } }
 function navegadorAtual(){
   const ua=navigator.userAgent, m=ua.match(/(Edg|OPR|Firefox|Chrome|Version)\/(\d+)/);
   const nome = !m ? t('Navegador') : m[1]==='Edg' ? 'Edge' : m[1]==='OPR' ? 'Opera' : m[1]==='Version' ? 'Safari' : m[1];
@@ -1194,7 +1196,7 @@ document.addEventListener('submit',e=>{
   const d=readDraft();
   // Na extensão, a captura começa junto com a sessão: o pedido de acesso precisa sair deste clique.
   const pedidoAcesso = EXT && !modoNavegador ? chrome.permissions.request({origins:['<all_urls>']}).catch(()=>false) : null;
-  const s={id:uid(),area:d.area||d.explorar,charter:{explorar:d.explorar,com:d.com||t('o que estiver à mão'),descobrir:d.descobrir},ambiente:d.ambiente,testadora:d.testadora,plannedMin:d.plannedMin,navegador:navegadorAtual(),status:'running',startedAt:Date.now(),runStartedAt:Date.now(),elapsedMs:0,notes:[]};
+  const s={id:uid(),area:d.area||d.explorar,charter:{explorar:d.explorar,com:d.com||t('o que estiver à mão'),descobrir:d.descobrir},ambiente:d.ambiente,testadora:d.testadora,plannedMin:d.plannedMin,navegador:navegadorAtual(),versao:versaoApp(),status:'running',startedAt:Date.now(),runStartedAt:Date.now(),elapsedMs:0,notes:[]};
   state.sessions.push(s); state.activeId=s.id; state.draft=null; noteType='obs'; filter='all';
   save(); go('active'); setTimeout(()=>$('#note-in')?.focus(),50);
   if(pedidoAcesso) pedidoAcesso.then(ok=>ok ? acompanharAbaAtual({auto:true}) : toast(t('Sem acesso aos sites, a captura automática fica desligada. Dá para ligar em “Acompanhar a aba atual”.')));
