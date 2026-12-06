@@ -61,6 +61,25 @@ function criarFerramentas({ perfil, headless = false, locale } = {}) {
     const st = await estadoApp();
     return st.sessions.find(s => s.id === st.activeId && s.status !== 'done') || null;
   }
+  // A captura só grava com a sessão rodando. Se o Claude explora sem sessão, com ela pausada ou com o
+  // tempo planejado esgotado, nada fica registrado: cada ferramenta que mexe no site avisa junto. (#93)
+  function avisoCaptura(s) {
+    if (!s) return '⚠️ Nenhuma sessão em andamento: a captura automática está DESLIGADA e nada desta exploração fica registrado. Use iniciar_sessao antes de explorar.';
+    if (s.status === 'paused') return s.esgotou && !s.prorrogada
+      ? `⚠️ O tempo planejado (${s.plannedMin} min) acabou e a sessão foi pausada: a captura automática está DESLIGADA. Use retomar_sessao para prorrogar ou encerrar_sessao para fechar.`
+      : '⚠️ A sessão está pausada: a captura automática está DESLIGADA. Use retomar_sessao para continuar.';
+    return '';
+  }
+  function tempoDaSessao(s) {
+    const usado = s.elapsedMs + (s.status === 'running' && s.runStartedAt ? Date.now() - s.runStartedAt : 0);
+    const min = Math.floor(usado / 60000);
+    if (s.prorrogada) return `${min} min (prorrogada além dos ${s.plannedMin} min planejados)`;
+    return `${min} de ${s.plannedMin} min (restam ${Math.max(0, s.plannedMin - min)} min)`;
+  }
+  async function comAviso(texto) {
+    const aviso = avisoCaptura(await sessaoAtiva());
+    return aviso ? `${aviso}\n\n${texto}` : texto;
+  }
   // Os botões do painel são achados por id e data-*, não pelo texto: o painel pode estar em qualquer idioma.
   async function irParaPainel(aba) {
     const { painel } = await navegador();
@@ -111,11 +130,11 @@ function criarFerramentas({ perfil, headless = false, locale } = {}) {
     async navegar({ url }) {
       const p = await site();
       await p.goto(urlPermitida(url));
-      return resumoDaTela(p);
+      return comAviso(await resumoDaTela(p));
     },
 
     async ver_pagina() {
-      return resumoDaTela(await site());
+      return comAviso(await resumoDaTela(await site()));
     },
 
     async clicar(alvo) {
@@ -125,7 +144,7 @@ function criarFerramentas({ perfil, headless = false, locale } = {}) {
       await el.click({ timeout: 5000 });
       await p.waitForLoadState('domcontentloaded').catch(() => {});
       await p.waitForTimeout(400);
-      return resumoDaTela(await site());
+      return comAviso(await resumoDaTela(await site()));
     },
 
     async preencher({ campo, valor, enviar = false }) {
@@ -149,7 +168,7 @@ ${await resumoDaTela(p)}`;
       }
       if (enviar) await el.press('Enter'); else await el.blur();
       await p.waitForTimeout(300);
-      return resumoDaTela(await site());
+      return comAviso(await resumoDaTela(await site()));
     },
 
     async escolher_opcao({ campo, opcao }) {
@@ -173,7 +192,7 @@ ${await resumoDaTela(p)}`;
       if (!(await escolhida())) {
         await lista.selectOption({ label: opcao }, { timeout: 5000 });
       }
-      return resumoDaTela(await site());
+      return comAviso(await resumoDaTela(await site()));
     },
 
     async anotar({ tipo, texto }) {
@@ -183,7 +202,7 @@ ${await resumoDaTela(p)}`;
       await painel.locator('#note-in').fill(texto);
       await painel.locator('#note-in').press('Control+Enter');
       await site();
-      return `Nota de ${tipo} registrada.`;
+      return comAviso(`Nota de ${tipo} registrada.`);
     },
 
     async ver_capturas() {
@@ -192,13 +211,27 @@ ${await resumoDaTela(p)}`;
       const fmt = n => `- [${n.type}${n.pending ? ', a revisar' : ''}] ${n.text.split('\n')[0]}`;
       const erros = s.notes.filter(n => n.origem === 'erro' || n.origem === 'rede');
       const recentes = s.notes.slice(-15);
+      const aviso = avisoCaptura(s);
       return [
+        ...(aviso ? [aviso, ''] : []),
+        `Sessão ${s.status === 'running' ? 'rodando' : 'pausada'}: ${tempoDaSessao(s)}.`,
         `Notas na sessão: ${s.notes.length} (${s.notes.filter(n => n.auto).length} automáticas).`,
         `\nErros de JavaScript, console e rede capturados (${erros.length}):`,
         erros.length ? erros.map(fmt).join('\n') : '- nenhum até agora',
         `\nÚltimas notas:`,
         recentes.map(fmt).join('\n') || '- nenhuma',
       ].join('\n');
+    },
+
+    async retomar_sessao() {
+      const s = await sessaoAtiva();
+      if (!s) return 'Nenhuma sessão em andamento. Use iniciar_sessao primeiro.';
+      if (s.status === 'running') return `A sessão já está rodando: ${tempoDaSessao(s)}.`;
+      const painel = await irParaPainel('Em campo');
+      await painel.locator('[data-act="toggle"]').click();
+      await site();
+      const agora = await sessaoAtiva();
+      return `Sessão retomada${agora.prorrogada ? ' como prorrogação (não pausa de novo pelo tempo)' : ''}. A captura automática voltou a gravar. Tempo: ${tempoDaSessao(agora)}.`;
     },
 
     async sugerir_heuristica({ categoria } = {}) {
@@ -233,17 +266,19 @@ const DESCRICOES = {
   preencher: 'Preenche um campo pelo rótulo ou placeholder. Use dados de teste, nunca dados reais. enviar=true aperta Enter.',
   escolher_opcao: 'Escolhe uma opção numa lista (select) pelo rótulo do campo e o texto da opção.',
   anotar: 'Registra uma nota na sessão: bug (comportamento errado), duvida (algo a confirmar com o time), ideia (melhoria), risco (pode dar problema), observacao (fato relevante). Descreva o que viu e onde, de forma que outra pessoa reproduza.',
-  ver_capturas: 'Mostra o que a captura automática registrou: erros de JavaScript, console.error e falhas de rede, além das últimas notas. Consulte depois de ações importantes.',
+  ver_capturas: 'Mostra se a sessão está rodando, o tempo usado e o que a captura automática registrou: erros de JavaScript, console.error e falhas de rede, além das últimas notas. Consulte depois de ações importantes.',
   sugerir_heuristica: 'Sorteia uma heurística do baralho do QA Scout (tours, dados, interface, fluxo...) para variar a exploração quando travar.',
+  retomar_sessao: 'Retoma a sessão pausada (por exemplo, quando o tempo planejado acabou, o que vale como prorrogação) e religa a captura automática.',
   encerrar_sessao: 'Encerra a sessão, preenche o debriefing (áreas cobertas e próximos passos) e devolve o relatório em Markdown.',
 };
 
 const INSTRUCOES = `Você está fazendo teste exploratório baseado em sessões (SBTM) com o QA Scout.
-1. Comece com iniciar_sessao, usando o charter que a pessoa pediu.
+1. Comece com iniciar_sessao, usando o charter que a pessoa pediu, ANTES de navegar: a captura automática só grava com a sessão rodando.
 2. Explore seguindo a missão: leia a tela (ver_pagina), interaja (clicar, preencher, escolher_opcao), varie caminhos, dados e ordem. Use sugerir_heuristica quando travar.
 3. Depois de ações importantes, olhe ver_capturas para erros de console e rede.
 4. Anote com anotar sempre que encontrar algo: bug, dúvida, ideia, risco ou observação, com o passo a passo.
-5. Respeite o tempo planejado e termine com encerrar_sessao, contando o que foi coberto e o que fica para a próxima sessão.
+5. Se uma ferramenta avisar que a captura está desligada (sessão pausada ou tempo esgotado), pare de explorar: use retomar_sessao para prorrogar ou encerrar_sessao.
+6. Respeite o tempo planejado e termine com encerrar_sessao, contando o que foi coberto e o que fica para a próxima sessão.
 Use só dados de teste. Não explore produção nem faça ações irreversíveis (pagamentos reais, exclusões) sem a pessoa pedir.`;
 
 async function main(argv = process.argv.slice(2)) {
@@ -279,6 +314,7 @@ async function main(argv = process.argv.slice(2)) {
     escolher_opcao: { campo: z.string(), opcao: z.string() },
     anotar: { tipo: z.enum(Object.keys(TIPOS)), texto: z.string() },
     ver_capturas: {},
+    retomar_sessao: {},
     sugerir_heuristica: { categoria: z.string().optional() },
     encerrar_sessao: { cobertura: z.string().optional().describe('Áreas cobertas'), proximos: z.string().optional().describe('Fora do escopo e próximas sessões') },
   };

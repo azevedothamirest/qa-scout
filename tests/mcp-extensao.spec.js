@@ -32,6 +32,25 @@ test.describe('MCP · sessão conduzida pelo Claude', () => {
     expect(capturas.split('Preencheu o campo de data “Data da entrega”').length - 1).toBe(1);
   });
 
+  // #93: sem sessão rodando nada é capturado; as ferramentas que mexem no site avisam.
+  test('Avisar que a captura está desligada ao navegar sem sessão', async () => {
+    const tela = await f.navegar({ url: LOJA });
+    expect(tela).toContain('Nenhuma sessão em andamento: a captura automática está DESLIGADA');
+    expect(tela).toContain('button "Pagar com Pix"');
+  });
+
+  test('Avisar quando o tempo planejado acaba e religar a captura ao retomar', async () => {
+    test.setTimeout(120_000);
+    const inicio = await f.iniciar_sessao({ explorar: 'o checkout', descobrir: 'o que some', minutos: 1, url: LOJA, area: 'Tempo via MCP' });
+    expect(inicio).not.toContain('DESLIGADA');
+    await expect.poll(() => f.ver_pagina(), { timeout: 80_000, intervals: [2000] }).toContain('O tempo planejado (1 min) acabou');
+    expect(await f.ver_capturas()).toContain('Sessão pausada');
+    const retomada = await f.retomar_sessao();
+    expect(retomada).toContain('prorrogação');
+    expect(await f.ver_pagina()).not.toContain('DESLIGADA');
+    expect(await f.ver_capturas()).toContain('Sessão rodando');
+  });
+
   test('Conduzir sessão completa pelas ferramentas e devolver o relatório', { tag: '@regressao' }, async () => {
     const inicio = await f.iniciar_sessao({ explorar: 'o checkout', com: 'cupons e Pix', descobrir: 'cobranças erradas', minutos: 15, url: LOJA, area: 'Checkout via MCP' });
     expect(inicio).toContain('Sessão iniciada');
