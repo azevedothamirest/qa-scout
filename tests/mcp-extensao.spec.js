@@ -124,7 +124,7 @@ test.describe('MCP · protocolo', () => {
     try {
       await cliente.connect(transporte);
       const { tools } = await cliente.listTools();
-      expect(tools.map(t => t.name).sort()).toEqual(['anotar', 'clicar', 'encerrar_sessao', 'escolher_opcao', 'iniciar_sessao', 'navegar', 'preencher', 'sugerir_heuristica', 'ver_capturas', 'ver_pagina']);
+      expect(tools.map(t => t.name).sort()).toEqual(['anotar', 'clicar', 'encerrar_sessao', 'escolher_opcao', 'iniciar_sessao', 'navegar', 'preencher', 'retomar_sessao', 'sugerir_heuristica', 'ver_capturas', 'ver_pagina']);
       expect(cliente.getInstructions()).toContain('teste exploratório baseado em sessões');
       const r = await cliente.callTool({ name: 'sugerir_heuristica', arguments: {} });
       expect(r.content[0].text.length).toBeGreaterThan(10);
