@@ -964,9 +964,9 @@ const MCP_PEDIDOS = [
   {t:'Com heurística', cls:'t-ris', tags:['10 min','busca'], txt:'Abra uma sessão do QA Scout em https://homolog.meusistema.com, sorteie uma heurística do baralho e explore a busca por 10 minutos seguindo ela.'},
 ];
 const MCP_FERRAMENTAS = [
-  ['Sessão', [['iniciar_sessao','charter, tempo e endereço'],['encerrar_sessao','debriefing e relatório']]],
+  ['Sessão', [['iniciar_sessao','charter, tempo e endereço'],['retomar_sessao','prorrogar quando o tempo acaba'],['encerrar_sessao','debriefing e relatório']]],
   ['Navegar', [['ver_pagina','lê a tela atual'],['navegar','abre um endereço'],['clicar','botões e links'],['preencher','campos com dados de teste'],['escolher_opcao','listas']]],
-  ['Registrar', [['anotar','bug, dúvida, ideia, risco'],['ver_capturas','erros de JS, console e rede'],['sugerir_heuristica','uma carta do baralho']]],
+  ['Registrar', [['anotar','bug, dúvida, ideia, risco'],['ver_capturas','status da sessão, erros de JS, console e rede'],['sugerir_heuristica','uma carta do baralho']]],
 ];
 const ICONE_COPIAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
 const MCP_DOC = 'https://github.com/azevedothamirest/qa-scout/blob/main/docs/mcp.md';

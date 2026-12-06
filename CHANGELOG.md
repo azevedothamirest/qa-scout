@@ -4,6 +4,7 @@ O que mudou em cada versão do QA Scout. As três mais recentes estão completas
 
 | Versão | Data | Destaque |
 |---|---|---|
+| [1.2.5](#125--mcp-avisa-quando-a-captura-está-desligada) | 06/12/2026 | MCP avisa quando a captura está desligada |
 | [1.2.4](#124--versão-no-relatório) | 06/12/2026 | Versão no relatório |
 | [1.2.3](#123--pedidos-de-avaliação-e-café-e-pdf-corrigido) | 27/11/2026 | Pedidos de avaliação e café, PDF corrigido |
 | [1.2.2](#122--apoio-opcional-e-fim-do-beta) | 16/11/2026 | Apoio opcional e fim do beta |
@@ -16,6 +17,17 @@ O que mudou em cada versão do QA Scout. As três mais recentes estão completas
 | [1.0.1](#101--correções-de-segurança) | 30/10/2026 | Correções de segurança |
 
 ---
+
+## 1.2.5 · MCP avisa quando a captura está desligada
+_06/12/2026_
+
+**🐞 Correções**
+- **MCP sem captura silenciosa ([#93](https://github.com/azevedothamirest/qa-scout/issues/93)):** quando o Claude explorava sem sessão, com a sessão pausada ou com o tempo planejado esgotado, nada era capturado e ninguém ficava sabendo. Agora `navegar`, `ver_pagina`, `clicar`, `preencher`, `escolher_opcao` e `anotar` avisam que a captura está desligada.
+
+**✨ Mudanças**
+- **Nova ferramenta `retomar_sessao`:** retoma a sessão pausada. Se o tempo planejado acabou, vale como prorrogação.
+- **`ver_capturas`:** passa a mostrar se a sessão está rodando e o tempo usado.
+- **Instruções do MCP:** pedem para iniciar a sessão antes de navegar e para parar de explorar quando a captura estiver desligada.
 
 ## 1.2.4 · Versão no relatório
 _06/12/2026_
