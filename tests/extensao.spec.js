@@ -325,6 +325,18 @@ test.describe('Salvar em PDF', () => {
     await expect(aba.locator('html')).toHaveAttribute('data-imprimiu', '1');
     await expect(aba).toHaveTitle(/Relatório · Checkout · pagamento com Pix/);
   });
+
+  test('Mostrar no relatório a versão do QA Scout que gravou a sessão', async ({ context, painel }) => {
+    await iniciarSessao(painel);
+    const { versao, sessao } = await painel.evaluate(async () => {
+      const r = await chrome.storage.local.get('qascout.v1');
+      const st = typeof r['qascout.v1'] === 'string' ? JSON.parse(r['qascout.v1']) : r['qascout.v1'];
+      return { versao: chrome.runtime.getManifest().version, sessao: st.sessions.find(x => x.status === 'running').id };
+    });
+    const aba = await context.newPage();
+    await aba.goto(painel.url().replace(/#.*$/, '') + '#imprimir=' + sessao);
+    await expect(aba.locator('.doc-topo')).toContainText('v' + versao);
+  });
 });
 
 test.describe('Captura automática por padrão', () => {

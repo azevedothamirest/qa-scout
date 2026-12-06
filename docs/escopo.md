@@ -96,8 +96,7 @@ Um app simples para QAs planejarem, executarem e documentarem sessões de teste 
 - [x] Aba MCP no app e na extensão (0.8.0) e guia em `docs/mcp.md`
 - [x] Notas de atualização de cada versão em `CHANGELOG.md` (desde a 0.6.2)
 - [ ] Ponte para o Claude in Chrome (extensão da loja, com confirmação no painel)
-- [ ] Publicar na Edge Add-ons
-- [ ] Firefox
+- ~~Publicar na Edge Add-ons~~ e ~~Firefox~~: fora do escopo (decisão de dez/2026). O QA Scout fica só na Chrome Web Store, no comando `qa-scout` e no MCP.
 
 ## Versão 0.9.0 · idiomas
 

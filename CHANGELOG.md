@@ -4,6 +4,7 @@ O que mudou em cada versão do QA Scout. As três mais recentes estão completas
 
 | Versão | Data | Destaque |
 |---|---|---|
+| [1.2.4](#124--versão-no-relatório) | 06/12/2026 | Versão no relatório |
 | [1.2.3](#123--pedidos-de-avaliação-e-café-e-pdf-corrigido) | 27/11/2026 | Pedidos de avaliação e café, PDF corrigido |
 | [1.2.2](#122--apoio-opcional-e-fim-do-beta) | 16/11/2026 | Apoio opcional e fim do beta |
 | [1.2.1](#121--acessibilidade-e-navegação) | 15/11/2026 | Acessibilidade e navegação |
@@ -15,6 +16,17 @@ O que mudou em cada versão do QA Scout. As três mais recentes estão completas
 | [1.0.1](#101--correções-de-segurança) | 30/10/2026 | Correções de segurança |
 
 ---
+
+## 1.2.4 · Versão no relatório
+_06/12/2026_
+
+**✨ Mudanças**
+- **Versão no relatório:** o topo do PDF mostra a versão do QA Scout que gravou a sessão (ex.: "v1.2.4"). Se uma captura parecer estranha, dá para saber na hora se veio de uma cópia antiga.
+- **MCP:** informa a versão ao iniciar o servidor e ao começar a sessão.
+
+**📄 Documentação**
+- Guia do MCP: o que fazer quando o relatório traz algo que a versão atual já não registra (por exemplo, fonte com `ERR_CACHE_MISS` virando bug), sinal de que o MCP está rodando uma cópia antiga.
+- Escopo: Edge Add-ons e Firefox saíram do roadmap. O QA Scout fica na Chrome Web Store, no comando `qa-scout` e no MCP.
 
 ## 1.2.3 · Pedidos de avaliação e café, PDF corrigido
 _27/11/2026_

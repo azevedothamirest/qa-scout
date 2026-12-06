@@ -103,7 +103,7 @@ function criarFerramentas({ perfil, headless = false, locale } = {}) {
       await painel.locator('#c-dur').fill(String(minutos));
       await painel.locator('#charter-form [type="submit"]').click();
       await painel.locator('#note-in').waitFor();
-      let texto = `Sessão iniciada: Explorar ${explorar}${com ? ` com ${com}` : ''} para descobrir ${descobrir} (${minutos} min). A captura automática está ligada.`;
+      let texto = `Sessão iniciada: Explorar ${explorar}${com ? ` com ${com}` : ''} para descobrir ${descobrir} (${minutos} min). A captura automática está ligada. QA Scout ${require('../package.json').version}.`;
       if (url) { const p = await site(); await p.goto(urlPermitida(url)); texto += `\n\n${await resumoDaTela(p)}`; }
       return texto;
     },
@@ -291,7 +291,7 @@ async function main(argv = process.argv.slice(2)) {
   const sair = () => f.fechar().finally(() => process.exit(0));
   process.on('SIGINT', sair); process.on('SIGTERM', sair); process.stdin.on('close', sair);
   await servidor.connect(new StdioServerTransport());
-  console.error('QA Scout MCP pronto.');
+  console.error(`QA Scout MCP ${versao} pronto.`);
 }
 
 module.exports = { criarFerramentas, heuristicas, urlPermitida, main, INSTRUCOES };
