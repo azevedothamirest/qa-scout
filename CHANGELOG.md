@@ -4,6 +4,7 @@ O que mudou em cada versão do QA Scout. As três mais recentes estão completas
 
 | Versão | Data | Destaque |
 |---|---|---|
+| [1.2.6](#126--captura-em-editores-ricos-e-notas-mais-limpas) | 09/12/2026 | Captura em editores ricos e notas mais limpas |
 | [1.2.5](#125--mcp-avisa-quando-a-captura-está-desligada) | 06/12/2026 | MCP avisa quando a captura está desligada |
 | [1.2.4](#124--versão-no-relatório) | 06/12/2026 | Versão no relatório |
 | [1.2.3](#123--pedidos-de-avaliação-e-café-e-pdf-corrigido) | 27/11/2026 | Pedidos de avaliação e café, PDF corrigido |
@@ -17,6 +18,17 @@ O que mudou em cada versão do QA Scout. As três mais recentes estão completas
 | [1.0.1](#101--correções-de-segurança) | 30/10/2026 | Correções de segurança |
 
 ---
+
+## 1.2.6 · Captura em editores ricos e notas mais limpas
+_09/12/2026_
+
+**🐞 Correções**
+- **Editores ricos e chats ([#96](https://github.com/azevedothamirest/qa-scout/issues/96)):** o texto digitado em campos `contenteditable` (caixa de mensagem, editores como Notion e Slack) não virava nota. Agora vira "Preencheu o campo de texto longo “…”" ao sair do campo, sem ler o conteúdo.
+- **Rótulo ligado a um campo ([#97](https://github.com/azevedothamirest/qa-scout/issues/97)):** um clique num `<label for>` gerava duas notas. Agora gera uma, a do controle.
+- **Texto das notas ([#98](https://github.com/azevedothamirest/qa-scout/issues/98)):**
+  - artigo certo em pt-BR e pt-PT ("Clicou na caixa de seleção", "no item de menu");
+  - papéis ARIA como `textbox`, `combobox` e `radio` não aparecem mais em inglês na nota.
+- **Clique em área vazia ([#99](https://github.com/azevedothamirest/qa-scout/issues/99)):** não vira mais "Clicou em “body”".
 
 ## 1.2.5 · MCP avisa quando a captura está desligada
 _06/12/2026_

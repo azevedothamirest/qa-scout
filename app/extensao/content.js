@@ -26,7 +26,7 @@
     'pt-BR': {
       papel: { botao: 'botão', link: 'link', aba: 'aba', caixa: 'caixa de seleção', menu: 'item de menu', opcao: 'opção', chave: 'chave', campo: 'campo', lista: 'lista', imagem: 'imagem' },
       tipo: { date: 'de data', 'datetime-local': 'de data e hora', time: 'de hora', month: 'de mês', week: 'de semana', range: 'deslizante', color: 'de cor', number: 'numérico', email: 'de e-mail', tel: 'de telefone', url: 'de endereço', search: 'de busca', texto: 'de texto', longo: 'de texto longo' },
-      clique: (k, p, n) => `Clicou ${/^(botao|link|campo)$/.test(k) ? 'no' : 'em'} ${p}${q(n)}`,
+      clique: (k, p, n) => `Clicou ${/^(botao|link|campo|menu)$/.test(k) ? 'no' : 'na'} ${p}${q(n)}`,
       cliqueSem: n => `Clicou em “${n}”`,
       senha: 'Preencheu um campo de senha',
       anexo: (qtd, n) => `Anexou ${qtd > 1 ? `${qtd} arquivos` : 'um arquivo'}${n ? ` em “${n}”` : ''}`,
@@ -39,7 +39,7 @@
     'pt-PT': {
       papel: { botao: 'botão', link: 'link', aba: 'separador', caixa: 'caixa de verificação', menu: 'item de menu', opcao: 'opção', chave: 'interruptor', campo: 'campo', lista: 'lista', imagem: 'imagem' },
       tipo: { date: 'de data', 'datetime-local': 'de data e hora', time: 'de hora', month: 'de mês', week: 'de semana', range: 'deslizante', color: 'de cor', number: 'numérico', email: 'de e-mail', tel: 'de telefone', url: 'de endereço', search: 'de pesquisa', texto: 'de texto', longo: 'de texto longo' },
-      clique: (k, p, n) => `Clicou ${/^(botao|link|campo|separador|interruptor)$/.test(k) ? 'no' : 'em'} ${p}${q(n)}`,
+      clique: (k, p, n) => `Clicou ${/^(botao|link|campo|menu|aba|chave)$/.test(k) ? 'no' : 'na'} ${p}${q(n)}`,
       cliqueSem: n => `Clicou em “${n}”`,
       senha: 'Preencheu um campo de palavra-passe',
       anexo: (qtd, n) => `Anexou ${qtd > 1 ? `${qtd} ficheiros` : 'um ficheiro'}${n ? ` em “${n}”` : ''}`,
@@ -108,9 +108,11 @@
     return limpa((container ? textoProprio(el) : texto) || el.querySelector?.('img[alt]')?.alt);
   }
 
+  const PAPEIS = { button: 'botao', link: 'link', tab: 'aba', checkbox: 'caixa', menuitem: 'menu', menuitemcheckbox: 'menu', menuitemradio: 'menu', option: 'opcao', radio: 'opcao', switch: 'chave', textbox: 'campo', searchbox: 'campo', combobox: 'lista', listbox: 'lista', img: 'imagem' };
   function papelDe(el) {
     const role = el.getAttribute('role');
-    if (role) return { button: 'botao', link: 'link', tab: 'aba', checkbox: 'caixa', menuitem: 'menu', option: 'opcao', switch: 'chave' }[role] || role;
+    // Papel ARIA fora da lista não vai cru (em inglês) para a nota: o clique sai sem papel. (#98)
+    if (role && PAPEIS[role]) return PAPEIS[role];
     const t = el.tagName;
     if (t === 'A') return 'link';
     if (t === 'BUTTON' || (t === 'INPUT' && /^(button|submit|reset)$/.test(el.type))) return 'botao';
@@ -141,7 +143,11 @@
     if (!t || t.nodeType !== 1) return;
     const alvo = t.closest && t.closest(ALVO);
     const el = alvo || t;
+    // Rótulo ligado a um controle: o navegador repassa o clique ao controle, que vira a nota. (#97)
+    if (el.tagName === 'LABEL' && el.control && !el.control.disabled && !el.contains(t.closest('input,select,textarea,button')) ) return;
     const papel = papelDe(el), nome = nomeDe(el, !!alvo);
+    // Clique em área vazia (body, container sem texto) não descreve ação nenhuma. (#99)
+    if (!alvo && !papel && !nome) return;
     const desc = papel ? F.clique(papel, F.papel[papel] || papel, nome) : F.cliqueSem(nome || el.tagName.toLowerCase());
     // Dentro de iframe as coordenadas não batem com o print da aba: vai sem a marca do clique.
     envia(emQuadro ? { tipo: 'clique', desc } : { tipo: 'clique', desc, x: e.clientX, y: e.clientY, vw: innerWidth, vh: innerHeight });
@@ -170,6 +176,28 @@
     envia({ tipo: 'campo', desc });
   }
   document.addEventListener('change', aoMudar, true);
+
+  // Campo contenteditable (chat, editor rico) não dispara change: marca quando a pessoa digita
+  // e registra ao sair do campo, sem ler o conteúdo. (#96)
+  const raizEditavel = el => {
+    if (!el || el.nodeType !== 1 || !el.isContentEditable) return null;
+    while (el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
+    return el;
+  };
+  const editados = new WeakSet();
+  document.addEventListener('input', e => {
+    if (!e.isTrusted) return;
+    const ed = raizEditavel(alvoReal(e));
+    if (ed) editados.add(ed);
+  }, true);
+  document.addEventListener('focusout', e => {
+    if (!e.isTrusted) return;
+    const ed = raizEditavel(alvoReal(e));
+    if (!ed || !editados.has(ed)) return;
+    editados.delete(ed);
+    const nome = rotuloDoCampo(ed) || limpa(ed.getAttribute('data-placeholder') || ed.getAttribute('aria-placeholder'));
+    envia({ tipo: 'campo', desc: F.campo(F.tipo.longo, nome) });
+  }, true);
 
   // O "change" não atravessa o shadow DOM: ao focar um campo dentro de um shadow root,
   // passa a ouvir o change direto naquela raiz.

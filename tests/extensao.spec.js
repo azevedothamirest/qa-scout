@@ -361,7 +361,7 @@ test.describe('Captura automática por padrão', () => {
 
 test.describe('Privacidade da captura', () => {
   // #10
-  test('Descrever clique em área sem interação sem copiar o texto da página', async ({ context, painel }) => {
+  test('Ignorar clique em área sem interação sem copiar o texto da página', async ({ context, painel }) => {
     await iniciarSessao(painel);
     const loja = await acompanharLoja(context, painel);
     await loja.evaluate(() => {
@@ -372,7 +372,10 @@ test.describe('Privacidade da captura', () => {
       document.body.prepend(caixa);
     });
     await loja.locator('#caixa').click({ position: { x: 5, y: 5 } });
-    await expect(painel.locator('.note', { hasText: 'Clicou em' })).toHaveCount(1);
+    // #99: área vazia, sem papel nem texto próprio, não vira nota. O clique no botão logo depois prova que a captura seguia ligada.
+    await loja.getByRole('button', { name: 'Pagar com Pix' }).click();
+    await expect(painel.locator('.note', { hasText: 'Clicou no botão “Pagar com Pix”' })).toHaveCount(1);
+    await expect(painel.locator('.note', { hasText: 'section' })).toHaveCount(0);
     await expect(painel.locator('.note', { hasText: 'Maria' })).toHaveCount(0);
     await expect(painel.locator('.note', { hasText: '123.456' })).toHaveCount(0);
   });
@@ -441,6 +444,25 @@ test.describe('Cobertura da captura', () => {
     await expect(painel.locator('.note', { hasText: 'Clicou no botão “Aplicar no shadow”' })).toHaveCount(1);
     await expect(painel.locator('.note', { hasText: 'Preencheu o campo “Código do cupom”' })).toHaveCount(1);
     await expect(painel.locator('.note', { hasText: 'PROMO10' })).toHaveCount(0);
+  });
+
+  // #96 #97 #98 #99
+  test('Registrar texto em contenteditable e uma nota só por clique no rótulo, sem papel cru nem clique vazio', async ({ context, painel }) => {
+    await iniciarSessao(painel);
+    const pagina = await acompanharCaptura(context, painel);
+    await pagina.getByRole('textbox', { name: 'Mensagem do chat' }).click();
+    await pagina.keyboard.type('segredo do chat');
+    await pagina.locator('label[for="anual"]').click();
+    await pagina.getByRole('slider', { name: 'Volume ARIA' }).click();
+    await pagina.mouse.click(5, 5);
+    await expect(painel.locator('.note', { hasText: 'Preencheu o campo de texto longo “Mensagem do chat”' })).toHaveCount(1);
+    await expect(painel.locator('.note', { hasText: 'Clicou no campo “Mensagem do chat”' })).toHaveCount(1);
+    await expect(painel.locator('.note', { hasText: 'Clicou na opção “Plano anual”' })).toHaveCount(1);
+    await expect(painel.locator('.note', { hasText: 'Plano anual' })).toHaveCount(1);
+    await expect(painel.locator('.note', { hasText: 'Clicou em “Volume ARIA”' })).toHaveCount(1);
+    await expect(painel.locator('.note', { hasText: 'slider' })).toHaveCount(0);
+    await expect(painel.locator('.note', { hasText: 'segredo do chat' })).toHaveCount(0);
+    await expect(painel.locator('.note', { hasText: '“body”' })).toHaveCount(0);
   });
 
   // #14
