@@ -103,6 +103,13 @@ function criarFerramentas({ perfil, headless = false, locale } = {}) {
     }
     return null;
   }
+  async function listaPorRotulo(pagina, campo) {
+    for (const exact of [true, false]) {
+      const candidatos = pagina.getByLabel(campo, { exact }).locator('xpath=self::select');
+      if (await candidatos.count()) return candidatos.first();
+    }
+    return null;
+  }
   async function resumoDaTela(pagina) {
     const arvore = await pagina.locator('body').ariaSnapshot().catch(e => `(não foi possível ler a tela: ${e.message})`);
     const corte = arvore.length > MAX_PAGINA ? arvore.slice(0, MAX_PAGINA) + '\n… (tela cortada; role a página ou navegue para ver o resto)' : arvore;
@@ -177,7 +184,11 @@ ${await resumoDaTela(p)}`;
       const p = await site();
       // Como uma pessoa: abre a lista e escolhe com o teclado, para o change ser de verdade (isTrusted)
       // e a captura registrar. Se a lista não abrir (select múltiplo, por exemplo), cai no selectOption.
-      const lista = p.getByLabel(campo).first();
+      // Rótulo exato primeiro: "Estado" não pode cair em "Estado civil", que vem antes na página (#106).
+      const lista = await listaPorRotulo(p, campo);
+      if (!lista) return `Não encontrei a lista ${JSON.stringify(campo)} nesta tela. Confira o rótulo no resumo abaixo.
+
+${await resumoDaTela(p)}`;
       const alvo = await lista.evaluate((s, o) => [...(s.options || [])].findIndex(x => x.label === o || x.text.trim() === o), opcao).catch(() => -1);
       const multipla = await lista.evaluate(s => s.multiple || s.size > 1).catch(() => true);
       const escolhida = () => lista.evaluate((s, o) => s.selectedOptions[0]?.label === o, opcao);

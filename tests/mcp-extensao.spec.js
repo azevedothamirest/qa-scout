@@ -98,6 +98,14 @@ test.describe('MCP · sessão conduzida pelo Claude', () => {
     expect(await f.preencher({ campo: 'Campo que não existe', valor: 'x' })).toContain('Não encontrei o campo');
   });
 
+  test('Escolher a opção na lista de rótulo exato mesmo com outra lista de rótulo parecido antes', async () => {
+    await f.iniciar_sessao({ explorar: 'o cadastro', descobrir: 'listas trocadas', url: ROTULOS });
+    const r = await f.escolher_opcao({ campo: 'Estado', opcao: 'RJ' });
+    expect(r).toMatch(/combobox "Estado":[\s\S]*?option "RJ" \[selected\]/);
+    expect(r).toMatch(/combobox "Estado civil":[\s\S]*?option "Solteira" \[selected\]/);
+    expect(await f.escolher_opcao({ campo: 'Lista que não existe', opcao: 'x' })).toContain('Não encontrei a lista');
+  });
+
   test('Explicar quando o elemento a clicar não existe na tela', async () => {
     await f.iniciar_sessao({ explorar: 'a loja', descobrir: 'erros', url: LOJA });
     const r = await f.clicar({ texto: 'botão que não existe' });
