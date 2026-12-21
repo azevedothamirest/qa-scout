@@ -782,6 +782,9 @@ function tbsBar(db){ const tot=(db.test+db.bug+db.setup)||1; return `<i style="w
 const mdEsc = l => l.replace(/[\\`[\]|*_~]/g,'\\$&').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const mdInline = t => mdEsc(String(t??'').replace(/\s*\n\s*/g,' '));
 const mdBloco = (t, recuo='') => String(t??'').split(/\n+/).map(l=>mdEsc(l).replace(/^(\s*)(\d+)([.)])(?=\s|$)/,'$1$2\\$3').replace(/^(\s*)([#+*-])(?=\s|$)/,'$1\\$2')).join('  \n'+recuo);
+// Passos numerados: mantém o "1. " da lista e escapa o resto da linha, que vem de texto da página
+// (nome acessível, título, URL) e não pode virar link, imagem ou HTML no ticket.
+const mdPassos = t => String(t??'').split(/\n+/).map(l=>{ const m=l.match(/^(\s*\d+[.)]\s+)(.*)$/); return m ? m[1]+mdEsc(m[2]) : mdBloco(l); }).join('\n');
 function toMarkdown(s, onlyBugs=false){
   const c=counts(s), db=s.debrief||{};
   s={...s, notes:s.notes.filter(n=>!n.pending)};
@@ -821,9 +824,9 @@ function bugMarkdown(s,n){
   const passos = (passosTxt.trim() || separaPassos(passosAte(s,n))[1].trim() || '1. ').trim();
   const erros = s.notes.filter(x=>x!==n && (x.origem==='erro'||x.origem==='rede') && Math.abs(x.t-n.t)<=60000);
   let md = `## ${mdInline(titulo)}\n\n`;
-  md += `| | |\n|---|---|\n| ${t('Sessão')} | ${mdInline(s.area)} · ${t('{data}, aos {tempo}',{data:fmtDate(s.startedAt),tempo:fmtT(n.t)})} |\n| ${t('Ambiente')} | ${mdInline(s.ambiente)||'-'} |\n| ${t('Navegador')} | ${s.navegador||navegadorAtual()} |\n`;
-  if(n.url) md += `| ${t('Página')} | ${n.url} |\n`;
-  md += `\n### ${t('Passos para reproduzir')}\n${passos}\n`;
+  md += `| | |\n|---|---|\n| ${t('Sessão')} | ${mdInline(s.area)} · ${t('{data}, aos {tempo}',{data:fmtDate(s.startedAt),tempo:fmtT(n.t)})} |\n| ${t('Ambiente')} | ${mdInline(s.ambiente)||'-'} |\n| ${t('Navegador')} | ${mdInline(s.navegador||navegadorAtual())} |\n`;
+  if(n.url) md += `| ${t('Página')} | ${mdInline(n.url)} |\n`;
+  md += `\n### ${t('Passos para reproduzir')}\n${mdPassos(passos)}\n`;
   md += `\n### ${t('Resultado obtido')}\n${mdBloco(descricao)}\n`;
   md += `\n### ${t('Resultado esperado')}\n_${t('Descreva o comportamento esperado.')}_\n`;
   if(erros.length) md += `\n### ${t('Erros de console e rede no mesmo minuto')}\n${erros.map(x=>`- \`${fmtT(x.t)}\` ${mdInline(x.passo||x.text)}`).join('\n')}\n`;
