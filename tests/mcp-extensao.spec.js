@@ -73,6 +73,13 @@ test.describe('MCP · sessão conduzida pelo Claude', () => {
     expect(await f.ver_capturas()).toBe('Nenhuma sessão em andamento.');
   });
 
+  test('Gravar a divisão do tempo informada no encerramento e recusar soma diferente de 100', async () => {
+    await f.iniciar_sessao({ explorar: 'o checkout', descobrir: 'falhas', url: LOJA });
+    expect(await f.encerrar_sessao({ teste: 70, bug: 20, setup: 20 })).toContain('somem 100');
+    const relatorio = await f.encerrar_sessao({ teste: 70, bug: 20, setup: 10 });
+    expect(relatorio).toContain('| Divisão do tempo | Teste 70% · Bug 20% · Setup 10% |');
+  });
+
   test('Recusar anotação sem sessão e segunda sessão em andamento', async () => {
     expect(await f.anotar({ tipo: 'bug', texto: 'x' })).toContain('Nenhuma sessão');
     await f.iniciar_sessao({ explorar: 'a loja', descobrir: 'erros' });

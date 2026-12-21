@@ -565,5 +565,7 @@ window.QAS_I18N.dic["en"] = {
   "Agora não": "Not now",
   "Não mostrar de novo": "Don't show again",
   "Minimizar": "Minimize",
+  "Divisão do tempo não informada.": "Time split not provided.",
+  "não informada": "not provided",
   "Deixar aberto": "Keep open",
 };

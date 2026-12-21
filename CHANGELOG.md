@@ -28,6 +28,7 @@ _21/12/2026_
 - **Aba do café cobrindo o rodapé ([#104](https://github.com/azevedothamirest/qa-scout/issues/104)):** na largura do painel lateral, "Como usar" e "Dar feedback" ficavam embaixo da aba e não recebiam o clique. O rodapé ganhou espaço e o toast sobe acima da aba.
 - **Atalhos bloqueando caracteres ([#107](https://github.com/azevedothamirest/qa-scout/issues/107)):** `Alt+1…5` e `Alt+Shift+M` eram interceptados mesmo sem sessão, e no Mac impediam digitar `¡ ™ £ ¢ ∞ Â`. Agora os atalhos só valem nas abas acompanhadas com a captura ligada e, no Mac, ficam com o campo quando o foco está num campo editável.
 - **MCP escolhendo a lista errada ([#106](https://github.com/azevedothamirest/qa-scout/issues/106)):** `escolher_opcao` com "Estado" caía em "Estado civil" quando ela vinha antes na página. Agora procura o rótulo exato primeiro e diz quando a lista não existe.
+- **Divisão do tempo (TBS) inventada ([#105](https://github.com/azevedothamirest/qa-scout/issues/105)):** sem ninguém mexer nos controles, o relatório mostrava o 60/25/15 padrão como se fosse medido. Agora mostra "não informada" até alguém ajustar, e o `encerrar_sessao` do MCP aceita `teste`, `bug` e `setup` (múltiplos de 5 somando 100). Sessões antigas continuam como estavam.
 
 **🔒 Segurança**
 - **Copiar bug:** passos, página e navegador passam pelo mesmo escape do resto do Markdown, para texto vindo do sistema em teste não virar link ou imagem no ticket.

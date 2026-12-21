@@ -268,6 +268,16 @@ test.describe('Sessão em campo', () => {
     await expect(md).toHaveValue(/# Sessão exploratória · o checkout/);
     await expect(md).toHaveValue(/## Bugs\n- `\d\d:\d\d` Desconto aplicado duas vezes/);
   });
+
+  test('Mostrar a divisão do tempo como não informada até alguém mexer nos controles', async ({ page }) => {
+    await page.getByRole('button', { name: 'Encerrar' }).click();
+    await page.getByRole('button', { name: 'Sim, encerrar' }).click();
+    const md = page.locator('#md-out');
+    await expect(md).toHaveValue(/\| Divisão do tempo \| não informada \|/);
+    await expect(md).not.toHaveValue(/Teste 60%/);
+    await page.locator('#tbs-bug').fill('40');
+    await expect(md).toHaveValue(/\| Divisão do tempo \| Teste \d+% · Bug 40% · Setup \d+% \|/);
+  });
 });
 
 test.describe('Debriefing', () => {
