@@ -123,6 +123,8 @@ function criarFerramentas({ perfil, headless = false, locale } = {}) {
       await painel.locator('#charter-form [type="submit"]').click();
       await painel.locator('#note-in').waitFor();
       let texto = `Sessão iniciada: Explorar ${explorar}${com ? ` com ${com}` : ''} para descobrir ${descobrir} (${minutos} min). A captura automática está ligada. QA Scout ${require('../package.json').version}.`;
+      const antiga = require('./qa-scout').avisoVersaoAntiga();
+      if (antiga) texto += `\n\n⚠️ ${antiga} Avise a pessoa antes de seguir.`;
       if (url) { const p = await site(); await p.goto(urlPermitida(url)); texto += `\n\n${await resumoDaTela(p)}`; }
       return texto;
     },
@@ -328,6 +330,8 @@ async function main(argv = process.argv.slice(2)) {
   process.on('SIGINT', sair); process.on('SIGTERM', sair); process.stdin.on('close', sair);
   await servidor.connect(new StdioServerTransport());
   console.error(`QA Scout MCP ${versao} pronto.`);
+  const antiga = require('./qa-scout').avisoVersaoAntiga();
+  if (antiga) console.error(`⚠️ ${antiga}`);
 }
 
 module.exports = { criarFerramentas, heuristicas, urlPermitida, main, INSTRUCOES };

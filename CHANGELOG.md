@@ -4,6 +4,7 @@ O que mudou em cada versão do QA Scout. As três mais recentes estão completas
 
 | Versão | Data | Destaque |
 |---|---|---|
+| [1.2.7](#127--aviso-de-cópia-desatualizada) | 21/12/2026 | Aviso de cópia desatualizada |
 | [1.2.6](#126--captura-em-editores-ricos-e-notas-mais-limpas) | 09/12/2026 | Captura em editores ricos e notas mais limpas |
 | [1.2.5](#125--mcp-avisa-quando-a-captura-está-desligada) | 06/12/2026 | MCP avisa quando a captura está desligada |
 | [1.2.4](#124--versão-no-relatório) | 06/12/2026 | Versão no relatório |
@@ -18,6 +19,12 @@ O que mudou em cada versão do QA Scout. As três mais recentes estão completas
 | [1.0.1](#101--correções-de-segurança) | 30/10/2026 | Correções de segurança |
 
 ---
+
+## 1.2.7 · Aviso de cópia desatualizada
+_21/12/2026_
+
+**🐞 Correções**
+- **Cópia antiga do QA Scout no navegador de teste e no MCP ([#92](https://github.com/azevedothamirest/qa-scout/issues/92)):** sessões gravadas por uma cópia antiga (cache do `npx`, clone parado, instalação global) traziam comportamentos já corrigidos, como fonte com `ERR_CACHE_MISS` virando bug. Agora o comando `qa-scout` e o MCP avisam, sem acessar a internet, quando a cópia tem mais de 45 dias, e dizem como atualizar. No MCP, o aviso vai na resposta de `iniciar_sessao`, para o Claude contar à pessoa.
 
 ## 1.2.6 · Captura em editores ricos e notas mais limpas
 _09/12/2026_

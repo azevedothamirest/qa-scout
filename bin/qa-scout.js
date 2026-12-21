@@ -98,7 +98,18 @@ async function abrir({ url, perfil = PERFIL_PADRAO, headless = false, locale, ap
   return { context, painel, site, id };
 }
 
-module.exports = { abrir, prepararExtensao, recuperaSessoesAntigas, ID_FIXO, PERFIL_PADRAO };
+// Uma cópia antiga do QA Scout (cache do npx, clone parado, instalação global) grava sessões com
+// comportamento que a versão atual já corrigiu (#92). Sem acessar a rede, avisa quando a data de
+// lançamento desta cópia passa de DIAS_AVISO dias.
+const DIAS_AVISO = 45;
+function avisoVersaoAntiga(hoje = new Date()) {
+  const { versao, data } = require('./lancamento.json');
+  const dias = Math.floor((hoje - new Date(data + 'T00:00:00')) / 86400000);
+  if (!(dias > DIAS_AVISO)) return '';
+  return `Esta cópia do QA Scout (${versao}) é de ${data.split('-').reverse().join('/')}, há ${dias} dias. Pode haver versão mais nova: atualize com "npx -y github:azevedothamirest/qa-scout" (se continuar igual, apague a pasta _npx do cache do npm) ou "git pull" no clone.`;
+}
+
+module.exports = { avisoVersaoAntiga, DIAS_AVISO, abrir, prepararExtensao, recuperaSessoesAntigas, ID_FIXO, PERFIL_PADRAO };
 
 if (require.main === module && process.argv[2] === 'mcp') {
   // qa-scout mcp: servidor MCP para o Claude fazer a sessão exploratória (ver bin/mcp.js).
@@ -108,6 +119,8 @@ if (require.main === module && process.argv[2] === 'mcp') {
   const i = args.indexOf('--perfil');
   const perfil = i >= 0 ? path.resolve(args.splice(i, 2)[1]) : undefined;
   const url = args.find(a => !a.startsWith('--'));
+  const aviso = avisoVersaoAntiga();
+  if (aviso) console.error(`⚠️ ${aviso}`);
   abrir({ url, perfil, apresentacao: true })
     .then(({ context }) => {
       console.log('QA Scout aberto. Comece uma sessão no painel e explore à vontade.');
