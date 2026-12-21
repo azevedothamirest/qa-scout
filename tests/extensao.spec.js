@@ -312,6 +312,20 @@ test.describe('Atalhos no sistema em teste', () => {
     await expect(nota).toBeVisible();
     await expect(nota.locator('.imgs img')).toHaveCount(1);
   });
+
+  // #107: fora da sessão o Alt+número é da página (no Mac, Option+número digita ¡ ™ £ ¢ ∞).
+  test('Deixar o Alt+número com a página quando a sessão está pausada', async ({ context, painel }) => {
+    await iniciarSessao(painel);
+    const loja = await acompanharLoja(context, painel);
+    await painel.getByRole('button', { name: 'Pausar' }).click();
+    await expect.poll(async () => {
+      await loja.evaluate(() => { window.__barrado = null; window.addEventListener('keydown', e => { if (e.code === 'Digit3') window.__barrado = e.defaultPrevented; }); });
+      await loja.locator('body').press('Alt+Digit3');
+      return loja.evaluate(() => window.__barrado);
+    }).toBe(false);
+    await painel.waitForTimeout(500);
+    await expect(painel.locator('.note.t-ide')).toHaveCount(0);
+  });
 });
 
 test.describe('Salvar em PDF', () => {

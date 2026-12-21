@@ -25,6 +25,8 @@ _21/12/2026_
 
 **🐞 Correções**
 - **Cópia antiga do QA Scout no navegador de teste e no MCP ([#92](https://github.com/azevedothamirest/qa-scout/issues/92)):** sessões gravadas por uma cópia antiga (cache do `npx`, clone parado, instalação global) traziam comportamentos já corrigidos, como fonte com `ERR_CACHE_MISS` virando bug. Agora o comando `qa-scout` e o MCP avisam, sem acessar a internet, quando a cópia tem mais de 45 dias, e dizem como atualizar. No MCP, o aviso vai na resposta de `iniciar_sessao`, para o Claude contar à pessoa.
+- **Aba do café cobrindo o rodapé ([#104](https://github.com/azevedothamirest/qa-scout/issues/104)):** na largura do painel lateral, "Como usar" e "Dar feedback" ficavam embaixo da aba e não recebiam o clique. O rodapé ganhou espaço e o toast sobe acima da aba.
+- **Atalhos bloqueando caracteres ([#107](https://github.com/azevedothamirest/qa-scout/issues/107)):** `Alt+1…5` e `Alt+Shift+M` eram interceptados mesmo sem sessão, e no Mac impediam digitar `¡ ™ £ ¢ ∞ Â`. Agora os atalhos só valem nas abas acompanhadas com a captura ligada e, no Mac, ficam com o campo quando o foco está num campo editável.
 
 ## 1.2.6 · Captura em editores ricos e notas mais limpas
 _09/12/2026_

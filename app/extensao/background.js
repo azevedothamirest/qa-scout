@@ -110,6 +110,25 @@ chrome.runtime.onConnect.addListener(porta => {
   });
 });
 chrome.storage.onChanged.addListener((m, area) => { if (area === 'session' && (m.capturando || m.capturarAte)) atualizaIndicador(); });
+
+// Os atalhos do content.js (Alt+número, Alt+Shift+M) só valem nas abas acompanhadas com a captura
+// ligada (#107). Cada aba pergunta ao carregar; aqui avisa todas quando o estado muda.
+async function estadoAtalhos(tab) {
+  const { capturando, acompanha } = await estado();
+  const { capturarAte = null } = await chrome.storage.session.get('capturarAte');
+  return { ativo: capturando && acompanha(tab), ate: capturarAte };
+}
+async function avisaAtalhos() {
+  const abas = await chrome.tabs.query({});
+  for (const tab of abas) {
+    if (!/^(https?|file):/.test(tab.url || '')) continue;
+    const r = await estadoAtalhos(tab);
+    chrome.tabs.sendMessage(tab.id, { cmd: 'atalhos', ...r }).catch(() => {});
+  }
+}
+chrome.storage.onChanged.addListener((m, area) => {
+  if ((area === 'session' && (m.capturando || m.capturarAte || m.abas)) || (area === 'local' && m['qascout.modo'])) avisaAtalhos().catch(() => {});
+});
 // Navegador reaberto: nenhum painel aberto ainda e nenhuma captura em andamento.
 chrome.runtime.onStartup.addListener(() => chrome.storage.local.set({ [IND]: { ativo: false } }));
 
@@ -138,6 +157,10 @@ async function printSemIndicador(tab) {
 
 chrome.runtime.onMessage.addListener((msg, sender, responder) => {
   if (msg && msg.qaScout && sender.tab) { registra(msg, sender.tab); return; }
+  if (msg && msg.cmd === 'atalhos' && sender.tab) {
+    estadoAtalhos(sender.tab).then(responder);
+    return true;
+  }
   if (msg && msg.cmd === 'quadros' && sender.tab) {
     estado().then(({ acompanha }) => { if (acompanha(sender.tab)) injeta(sender.tab.id); });
     return;
