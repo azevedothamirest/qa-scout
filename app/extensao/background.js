@@ -70,7 +70,9 @@ function mascaraUrl(url) {
 function decodeURIComponentSeguro(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
 
 async function guardaEvento(ev) {
-  if (ev.url) ev.url = mascaraUrl(ev.url);
+  if (ev.url) ev.url = mascaraUrl(String(ev.url)).slice(0, 2000);
+  // Título e URL vêm da página: com limite, uma página com título gigante não enche o storage (#103).
+  if (ev.titulo != null) ev.titulo = String(ev.titulo).slice(0, 300);
   const chave = `qascout.ev.${ev.ts}.${Math.random().toString(36).slice(2, 7)}`;
   await chrome.storage.local.set({ [chave]: ev });
   await contaNoIndicador(ev);
@@ -110,6 +112,25 @@ chrome.runtime.onConnect.addListener(porta => {
   });
 });
 chrome.storage.onChanged.addListener((m, area) => { if (area === 'session' && (m.capturando || m.capturarAte)) atualizaIndicador(); });
+
+// Os atalhos do content.js (Alt+número, Alt+Shift+M) só valem nas abas acompanhadas com a captura
+// ligada (#107). Cada aba pergunta ao carregar; aqui avisa todas quando o estado muda.
+async function estadoAtalhos(tab) {
+  const { capturando, acompanha } = await estado();
+  const { capturarAte = null } = await chrome.storage.session.get('capturarAte');
+  return { ativo: capturando && acompanha(tab), ate: capturarAte };
+}
+async function avisaAtalhos() {
+  const abas = await chrome.tabs.query({});
+  for (const tab of abas) {
+    if (!/^(https?|file):/.test(tab.url || '')) continue;
+    const r = await estadoAtalhos(tab);
+    chrome.tabs.sendMessage(tab.id, { cmd: 'atalhos', ...r }).catch(() => {});
+  }
+}
+chrome.storage.onChanged.addListener((m, area) => {
+  if ((area === 'session' && (m.capturando || m.capturarAte || m.abas)) || (area === 'local' && m['qascout.modo'])) avisaAtalhos().catch(() => {});
+});
 // Navegador reaberto: nenhum painel aberto ainda e nenhuma captura em andamento.
 chrome.runtime.onStartup.addListener(() => chrome.storage.local.set({ [IND]: { ativo: false } }));
 
@@ -138,10 +159,18 @@ async function printSemIndicador(tab) {
 
 chrome.runtime.onMessage.addListener((msg, sender, responder) => {
   if (msg && msg.qaScout && sender.tab) { registra(msg, sender.tab); return; }
+  if (msg && msg.cmd === 'atalhos' && sender.tab) {
+    estadoAtalhos(sender.tab).then(responder);
+    return true;
+  }
   if (msg && msg.cmd === 'quadros' && sender.tab) {
     estado().then(({ acompanha }) => { if (acompanha(sender.tab)) injeta(sender.tab.id); });
     return;
   }
+  // Ligar e desligar a captura e escolher abas só vale vindo de uma página da própria extensão (o
+  // painel); um content script, que roda junto da página em teste, não manda nisso (#103).
+  const daExtensao = typeof sender.url === 'string' && sender.url.startsWith(chrome.runtime.getURL(''));
+  if (msg && ['acompanhar', 'parar', 'capturando'].includes(msg.cmd) && !daExtensao) return;
   if (msg && msg.cmd === 'acompanhar') {
     (async () => {
       const { abas } = await estado();

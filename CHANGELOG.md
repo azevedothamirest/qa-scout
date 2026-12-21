@@ -4,6 +4,7 @@ O que mudou em cada versão do QA Scout. As três mais recentes estão completas
 
 | Versão | Data | Destaque |
 |---|---|---|
+| [1.2.7](#127--aviso-de-cópia-desatualizada) | 21/12/2026 | Aviso de cópia desatualizada |
 | [1.2.6](#126--captura-em-editores-ricos-e-notas-mais-limpas) | 09/12/2026 | Captura em editores ricos e notas mais limpas |
 | [1.2.5](#125--mcp-avisa-quando-a-captura-está-desligada) | 06/12/2026 | MCP avisa quando a captura está desligada |
 | [1.2.4](#124--versão-no-relatório) | 06/12/2026 | Versão no relatório |
@@ -18,6 +19,23 @@ O que mudou em cada versão do QA Scout. As três mais recentes estão completas
 | [1.0.1](#101--correções-de-segurança) | 30/10/2026 | Correções de segurança |
 
 ---
+
+## 1.2.7 · Aviso de cópia desatualizada
+_21/12/2026_
+
+**🐞 Correções**
+- **Cópia antiga do QA Scout no navegador de teste e no MCP ([#92](https://github.com/azevedothamirest/qa-scout/issues/92)):** sessões gravadas por uma cópia antiga (cache do `npx`, clone parado, instalação global) traziam comportamentos já corrigidos, como fonte com `ERR_CACHE_MISS` virando bug. Agora o comando `qa-scout` e o MCP avisam, sem acessar a internet, quando a cópia tem mais de 45 dias, e dizem como atualizar. No MCP, o aviso vai na resposta de `iniciar_sessao`, para o Claude contar à pessoa.
+- **Aba do café cobrindo o rodapé ([#104](https://github.com/azevedothamirest/qa-scout/issues/104)):** na largura do painel lateral, "Como usar" e "Dar feedback" ficavam embaixo da aba e não recebiam o clique. O rodapé ganhou espaço e o toast sobe acima da aba.
+- **Atalhos bloqueando caracteres ([#107](https://github.com/azevedothamirest/qa-scout/issues/107)):** `Alt+1…5` e `Alt+Shift+M` eram interceptados mesmo sem sessão, e no Mac impediam digitar `¡ ™ £ ¢ ∞ Â`. Agora os atalhos só valem nas abas acompanhadas com a captura ligada e, no Mac, ficam com o campo quando o foco está num campo editável.
+- **MCP escolhendo a lista errada ([#106](https://github.com/azevedothamirest/qa-scout/issues/106)):** `escolher_opcao` com "Estado" caía em "Estado civil" quando ela vinha antes na página. Agora procura o rótulo exato primeiro e diz quando a lista não existe.
+- **Divisão do tempo (TBS) inventada ([#105](https://github.com/azevedothamirest/qa-scout/issues/105)):** sem ninguém mexer nos controles, o relatório mostrava o 60/25/15 padrão como se fosse medido. Agora mostra "não informada" até alguém ajustar, e o `encerrar_sessao` do MCP aceita `teste`, `bug` e `setup` (múltiplos de 5 somando 100). Sessões antigas continuam como estavam.
+- **Backup com id repetido ([#101](https://github.com/azevedothamirest/qa-scout/issues/101)):** a mesma sessão duas vezes no arquivo virava duas sessões, e a segunda não abria. Agora entra uma vez só.
+- **Copiar bug de nota importada ([#102](https://github.com/azevedothamirest/qa-scout/issues/102)):** um `passo` em formato errado num backup quebrava o botão. Agora `passo` e `origem` são conferidos na importação.
+- **Título e URL sem limite ([#103](https://github.com/azevedothamirest/qa-scout/issues/103)):** passam a ser cortados ao gravar a captura. E ligar a captura ou escolher abas só vale vindo do painel, nunca de um script que roda junto da página.
+
+**🔒 Segurança**
+- **Copiar bug:** passos, página e navegador passam pelo mesmo escape do resto do Markdown, para texto vindo do sistema em teste não virar link ou imagem no ticket.
+- **MCP:** o texto das páginas e das capturas chega ao Claude marcado como dado do sistema em teste, e `navegar` fica no mesmo endereço (host) da sessão.
 
 ## 1.2.6 · Captura em editores ricos e notas mais limpas
 _09/12/2026_

@@ -69,7 +69,7 @@ Dicas:
 | Ferramenta | O que faz |
 |---|---|
 | `iniciar_sessao` | Abre o navegador (se preciso) e inicia a sessão com o charter, o tempo e, opcionalmente, o endereço. |
-| `navegar` | Abre um endereço na aba do sistema em teste. |
+| `navegar` | Abre um endereço na aba do sistema em teste, no mesmo host da sessão (para outro endereço, encerre e comece outra sessão). |
 | `ver_pagina` | Devolve o resumo acessível da tela (papéis e nomes dos elementos). |
 | `clicar` | Clica por papel + nome (ex.: `button` "Pagar com Pix"), por nome ou por texto. Se não encontrar, explica e mostra a tela. |
 | `preencher` | Preenche um campo pelo rótulo ou placeholder; `enviar` aperta Enter. |
@@ -94,7 +94,7 @@ Dicas:
 | `qa-scout` não aparece conectado no `claude mcp list` | Confira o Node (`node -v`, 18+) e rode o comando de instalação de novo. |
 | A primeira sessão demora ou dá erro ao abrir o navegador | Rode `npx playwright install chromium` e peça de novo. |
 | "Não encontrei o elemento" | O Claude vai reler a tela e tentar de novo; se a página carrega devagar, peça para ele esperar e usar `ver_pagina`. |
-| O relatório traz algo que a versão atual já não registra (ex.: fonte com `ERR_CACHE_MISS` como bug) | O MCP está rodando uma cópia antiga do QA Scout. Confira a versão no topo do PDF (desde a 1.2.4) ou em `claude mcp list`/logs; se for antiga, rode o comando de instalação de novo e, no `npx`, apague a pasta `_npx` do cache do npm (`npm config get cache`). |
+| O relatório traz algo que a versão atual já não registra (ex.: fonte com `ERR_CACHE_MISS` como bug) | O MCP está rodando uma cópia antiga do QA Scout. Desde a 1.2.7, o MCP avisa ao iniciar a sessão quando a cópia tem mais de 45 dias. Confira a versão no topo do PDF (desde a 1.2.4) ou em `claude mcp list`/logs; se for antiga, rode o comando de instalação de novo e, no `npx`, apague a pasta `_npx` do cache do npm (`npm config get cache`). |
 | Uma ferramenta avisa "captura automática está DESLIGADA" | O Claude está explorando sem sessão, com ela pausada ou com o tempo planejado esgotado: nada disso entra no relatório. Peça para ele iniciar, retomar (`retomar_sessao`) ou encerrar a sessão. |
 | O navegador fechou no meio | A próxima ferramenta abre de novo; a sessão em andamento continua no painel. |
 

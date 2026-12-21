@@ -104,6 +104,7 @@ const ID_OK = /^[\w-]{1,40}$/;
 const imgOk = src => typeof src==='string' && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src);
 const num = (v, padrao=0) => Number.isFinite(+v) ? +v : padrao;
 const txt = v => v==null ? '' : String(v);
+const ORIGENS = ['clique','campo','pagina','marca','erro','rede'];
 function normalizaSessao(s){
   if(!ID_OK.test(s.id)) s.id = Math.random().toString(36).slice(2,10);
   ['area','ambiente','testadora','status','navegador'].forEach(k=>{ if(k in s) s[k]=txt(s[k]); });
@@ -113,12 +114,16 @@ function normalizaSessao(s){
   s.charter = {explorar:txt(c.explorar), com:txt(c.com), descobrir:txt(c.descobrir)};
   if(s.debrief && typeof s.debrief==='object'){
     const d=s.debrief; s.debrief={test:num(d.test),bug:num(d.bug),setup:num(d.setup),coverage:txt(d.coverage),next:txt(d.next)};
+    if(d.tbsInformado===false) s.debrief.tbsInformado=false;
   } else delete s.debrief;
   s.notes = s.notes.filter(n=>n && typeof n==='object').map(n=>({...n,
     id: ID_OK.test(n.id) ? n.id : Math.random().toString(36).slice(2,10),
     type: TYPES[n.type] && TYPE_ORDER.includes(n.type) ? n.type : 'obs',
     t: num(n.t), text: txt(n.text), url: txt(n.url),
     imgs: Array.isArray(n.imgs) ? n.imgs.filter(imgOk) : [],
+    // passo e origem montam os passos do "Copiar bug": de um backup podem vir em qualquer formato (#102).
+    passo: n.passo==null ? undefined : txt(n.passo),
+    origem: ORIGENS.includes(n.origem) ? n.origem : undefined,
   }));
   return s;
 }
@@ -710,8 +715,8 @@ function docImpressao(s){
     <div class="doc-charter"><span>Charter</span><p>${charterHtml(s.charter)}.</p></div>
     <dl class="doc-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     <div class="doc-kpis">${TYPE_ORDER.map(k=>`<div style="--c:${cor[k]}"><b>${c[k]}</b><span>${c[k]===1?rot(k):plural(k)}</span></div>`).join('')}</div>
-    ${db.test!=null?`<section class="doc-tbs"><h2>${t('Divisão do tempo (TBS)')}</h2><div class="doc-barra"><i style="width:${db.test}%;background:#0E9F6E"></i><i style="width:${db.bug}%;background:#E0354F"></i><i style="width:${db.setup}%;background:#C98A00"></i></div>
-      <ul><li><i style="background:#0E9F6E"></i>${t('Teste')} ${db.test}%</li><li><i style="background:#E0354F"></i>${t('Bug')} ${db.bug}%</li><li><i style="background:#C98A00"></i>${t('Setup')} ${db.setup}%</li></ul></section>`:''}
+    ${tbsInformado(db)?`<section class="doc-tbs"><h2>${t('Divisão do tempo (TBS)')}</h2><div class="doc-barra"><i style="width:${db.test}%;background:#0E9F6E"></i><i style="width:${db.bug}%;background:#E0354F"></i><i style="width:${db.setup}%;background:#C98A00"></i></div>
+      <ul><li><i style="background:#0E9F6E"></i>${t('Teste')} ${db.test}%</li><li><i style="background:#E0354F"></i>${t('Bug')} ${db.bug}%</li><li><i style="background:#C98A00"></i>${t('Setup')} ${db.setup}%</li></ul></section>`:db.test!=null?`<section class="doc-tbs"><h2>${t('Divisão do tempo (TBS)')}</h2><p>${t('Divisão do tempo não informada.')}</p></section>`:''}
     <h2 class="doc-sec">${t('Notas da sessão')}</h2>
     ${grupos}
     ${db.coverage||db.next?`<div class="doc-fim">${db.coverage?`<div><h2>${t('Áreas cobertas')}</h2><p>${esc(db.coverage)}</p></div>`:''}${db.next?`<div><h2>${t('Próximas sessões')}</h2><p>${esc(db.next)}</p></div>`:''}</div>`:''}
@@ -721,7 +726,7 @@ function docImpressao(s){
 
 function viewReport(s){
   if(!s) return `<div class="empty">${t('Sessão não encontrada.')} <button class="link-btn" data-go="home">${t('Voltar')}</button></div>`;
-  const c=counts(s), db=s.debrief||(s.debrief={test:60,bug:25,setup:15,coverage:'',next:''});
+  const c=counts(s), db=s.debrief||(s.debrief={test:60,bug:25,setup:15,coverage:'',next:'',tbsInformado:false});
   const real=minReais(s);
   return `<section class="view">
     <div class="no-print"><button class="link-btn" data-go="home">${t('← Todas as sessões')}</button></div>
@@ -775,6 +780,9 @@ function viewReport(s){
   ${docImpressao(s)}
   </section>`;
 }
+// Divisão do tempo só vai para o relatório quando alguém informou (#105): o 60/25/15 é só o ponto de
+// partida dos controles. Sessões de antes da 1.2.7 não têm o campo e continuam mostrando a barra.
+const tbsInformado = db => db && db.test!=null && db.tbsInformado!==false;
 function tbsBar(db){ const tot=(db.test+db.bug+db.setup)||1; return `<i style="width:${db.test/tot*100}%;background:var(--accent)"></i><i style="width:${db.bug/tot*100}%;background:var(--t-bug)"></i><i style="width:${db.setup/tot*100}%;background:var(--marker)"></i>`; }
 // Texto digitado vai para o Markdown como texto: HTML, links e marcadores de bloco no início da linha
 // são escapados, para o relatório não mudar de forma no GitHub ou no Jira.
@@ -782,6 +790,9 @@ function tbsBar(db){ const tot=(db.test+db.bug+db.setup)||1; return `<i style="w
 const mdEsc = l => l.replace(/[\\`[\]|*_~]/g,'\\$&').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const mdInline = t => mdEsc(String(t??'').replace(/\s*\n\s*/g,' '));
 const mdBloco = (t, recuo='') => String(t??'').split(/\n+/).map(l=>mdEsc(l).replace(/^(\s*)(\d+)([.)])(?=\s|$)/,'$1$2\\$3').replace(/^(\s*)([#+*-])(?=\s|$)/,'$1\\$2')).join('  \n'+recuo);
+// Passos numerados: mantém o "1. " da lista e escapa o resto da linha, que vem de texto da página
+// (nome acessível, título, URL) e não pode virar link, imagem ou HTML no ticket.
+const mdPassos = t => String(t??'').split(/\n+/).map(l=>{ const m=l.match(/^(\s*\d+[.)](?:\s+|$))(.*)$/); return m ? m[1]+mdEsc(m[2]) : mdBloco(l); }).join('\n');
 function toMarkdown(s, onlyBugs=false){
   const c=counts(s), db=s.debrief||{};
   s={...s, notes:s.notes.filter(n=>!n.pending)};
@@ -792,7 +803,8 @@ function toMarkdown(s, onlyBugs=false){
   let md = `# ${t('Sessão exploratória')} · ${mdInline(s.area)}\n\n`;
   md += `**Charter:** ${mdInline(charterText(s.charter))}.\n\n`;
   md += `| | |\n|---|---|\n| ${t('Data')} | ${fmtDate(s.startedAt)} |\n| ${t('Ambiente')} | ${mdInline(s.ambiente)||'-'} |\n| ${t('Quem testou')} | ${mdInline(s.testadora)||'-'} |\n| ${t('Duração')} | ${t('{real} de {plan} min',{real:minReais(s),plan:s.plannedMin})} |\n`;
-  if(db.test!=null) md += `| ${t('Divisão do tempo')} | ${t('Teste')} ${db.test}% · ${t('Bug')} ${db.bug}% · ${t('Setup')} ${db.setup}% |\n`;
+  if(tbsInformado(db)) md += `| ${t('Divisão do tempo')} | ${t('Teste')} ${db.test}% · ${t('Bug')} ${db.bug}% · ${t('Setup')} ${db.setup}% |\n`;
+  else if(db.test!=null) md += `| ${t('Divisão do tempo')} | ${t('não informada')} |\n`;
   md += `\n**${t('Resumo:')}** ${TYPE_ORDER.map(k=>`${c[k]} ${(c[k]===1?rot(k):plural(k)).toLowerCase()}`).join(', ')}.\n`;
   TYPE_ORDER.forEach(k=>{ const ns=s.notes.filter(n=>n.type===k); if(ns.length) md += `\n## ${plural(k)}\n${ns.map(line).join('\n')}\n`; });
   if(db.coverage) md += `\n## ${t('Áreas cobertas')}\n${db.coverage}\n`;
@@ -821,9 +833,9 @@ function bugMarkdown(s,n){
   const passos = (passosTxt.trim() || separaPassos(passosAte(s,n))[1].trim() || '1. ').trim();
   const erros = s.notes.filter(x=>x!==n && (x.origem==='erro'||x.origem==='rede') && Math.abs(x.t-n.t)<=60000);
   let md = `## ${mdInline(titulo)}\n\n`;
-  md += `| | |\n|---|---|\n| ${t('Sessão')} | ${mdInline(s.area)} · ${t('{data}, aos {tempo}',{data:fmtDate(s.startedAt),tempo:fmtT(n.t)})} |\n| ${t('Ambiente')} | ${mdInline(s.ambiente)||'-'} |\n| ${t('Navegador')} | ${s.navegador||navegadorAtual()} |\n`;
-  if(n.url) md += `| ${t('Página')} | ${n.url} |\n`;
-  md += `\n### ${t('Passos para reproduzir')}\n${passos}\n`;
+  md += `| | |\n|---|---|\n| ${t('Sessão')} | ${mdInline(s.area)} · ${t('{data}, aos {tempo}',{data:fmtDate(s.startedAt),tempo:fmtT(n.t)})} |\n| ${t('Ambiente')} | ${mdInline(s.ambiente)||'-'} |\n| ${t('Navegador')} | ${mdInline(s.navegador||navegadorAtual())} |\n`;
+  if(n.url) md += `| ${t('Página')} | ${mdInline(n.url)} |\n`;
+  md += `\n### ${t('Passos para reproduzir')}\n${mdPassos(passos)}\n`;
   md += `\n### ${t('Resultado obtido')}\n${mdBloco(descricao)}\n`;
   md += `\n### ${t('Resultado esperado')}\n_${t('Descreva o comportamento esperado.')}_\n`;
   if(erros.length) md += `\n### ${t('Erros de console e rede no mesmo minuto')}\n${erros.map(x=>`- \`${fmtT(x.t)}\` ${mdInline(x.passo||x.text)}`).join('\n')}\n`;
@@ -850,7 +862,8 @@ function importarBackup(txt){
   if(!dados || dados.app!=='qa-scout' || !Array.isArray(dados.sessions)){ toast(t('Esse arquivo não é um backup do QA Scout.')); return; }
   const ids = new Set(state.sessions.map(x=>x.id));
   const validas = dados.sessions.filter(x=>x && x.id && x.charter && Array.isArray(x.notes) && x.status==='done').map(normalizaSessao);
-  const novas = validas.filter(x=>!ids.has(x.id));
+  // O mesmo id repetido dentro do arquivo também conta como já importado (#101).
+  const novas = validas.filter(x=>{ if(ids.has(x.id)) return false; ids.add(x.id); return true; });
   if(!novas.length){ toast(validas.length?t('Todas as sessões desse backup já estão aqui.'):t('Nenhuma sessão encontrada no backup.')); return; }
   state.sessions.push(...novas);
   if(!save()){ state.sessions=state.sessions.filter(x=>!novas.includes(x)); return; }
@@ -1233,8 +1246,12 @@ document.addEventListener('input',e=>{
     if(bt.dataset.tbs){
       const k=bt.dataset.tbs, v=+bt.value; const others=['test','bug','setup'].filter(x=>x!==k);
       const rest=100-v, sumO=s.debrief[others[0]]+s.debrief[others[1]];
+      // Os três controles já somando 100 (o MCP preenche os três antes de avisar): vale como está.
+      const vals=['test','bug','setup'].map(x=>+$('#tbs-'+x).value);
+      s.debrief.tbsInformado=true;
       s.debrief[k]=v;
-      if(sumO===0){ s.debrief[others[0]]=rest; s.debrief[others[1]]=0; }
+      if(vals[0]+vals[1]+vals[2]===100){ [s.debrief.test,s.debrief.bug,s.debrief.setup]=vals; }
+      else if(sumO===0){ s.debrief[others[0]]=rest; s.debrief[others[1]]=0; }
       else { const a=Math.round(rest*s.debrief[others[0]]/sumO/5)*5; s.debrief[others[0]]=a; s.debrief[others[1]]=rest-a; }
       ['test','bug','setup'].forEach(x=>{ $('#tbs-'+x).value=s.debrief[x]; $('#tbs-'+x).setAttribute('aria-valuetext',s.debrief[x]+'%'); $('#tbs-'+x+'-v').textContent=s.debrief[x]+'%'; });
       // Os outros dois se reajustam para somar 100%: o leitor de tela ouve a nova divisão (#60).

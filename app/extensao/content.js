@@ -221,10 +221,24 @@
 
   // Alt+1 a Alt+5 no sistema em teste: marca o momento já com o tipo (bug, dúvida, ideia, risco,
   // observação), com print, sem precisar voltar ao painel.
+  // Os atalhos só valem com a captura ligada nesta aba (#107): fora da sessão o Alt+número e o
+  // Alt+Shift+M voltam a ser da página. O background diz o estado ao carregar e a cada mudança;
+  // 'ate' é o fim do tempo planejado. No Mac, Option+número digita ¡ ™ £ ¢ ∞ e Option+Shift+M digita Â:
+  // com o foco num campo editável, o atalho fica com o campo.
+  let atalhos = { ativo: false, ate: null };
+  const atalhosValem = () => atalhos.ativo && !(atalhos.ate && Date.now() >= atalhos.ate);
+  const MAC = /^Mac/.test(navigator.platform || '');
+  const editavel = el => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  const atalhoLivre = e => atalhosValem() && !(MAC && editavel(alvoReal(e)));
+  const pedeAtalhos = () => { try { chrome.runtime.sendMessage({ cmd: 'atalhos' }).then(r => { if (r) atalhos = r; }).catch(() => {}); } catch (e) {} };
+  pedeAtalhos();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pedeAtalhos(); });
+  try { chrome.runtime.onMessage.addListener(msg => { if (msg && msg.cmd === 'atalhos') atalhos = { ativo: !!msg.ativo, ate: msg.ate || null }; }); } catch (e) {}
+
   const TIPOS = { Digit1: 'bug', Digit2: 'duv', Digit3: 'ide', Digit4: 'ris', Digit5: 'obs' };
   document.addEventListener('keydown', e => {
     const tipo = TIPOS[e.code];
-    if (tipo && e.isTrusted && e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    if (tipo && e.isTrusted && e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && atalhoLivre(e)) {
       e.preventDefault();
       envia({ tipo: 'marca', nota: tipo, desc: F.marcas[tipo] });
     }
@@ -232,7 +246,7 @@
 
   // Atalho para marcar o momento sem sair do sistema em teste: vira nota com print da tela.
   document.addEventListener('keydown', e => {
-    if (e.isTrusted && e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyM') {
+    if (e.isTrusted && e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyM' && atalhoLivre(e)) {
       e.preventDefault();
       envia({ tipo: 'marca', desc: F.marcou });
     }

@@ -73,6 +73,13 @@ test.describe('MCP · sessão conduzida pelo Claude', () => {
     expect(await f.ver_capturas()).toBe('Nenhuma sessão em andamento.');
   });
 
+  test('Gravar a divisão do tempo informada no encerramento e recusar soma diferente de 100', async () => {
+    await f.iniciar_sessao({ explorar: 'o checkout', descobrir: 'falhas', url: LOJA });
+    expect(await f.encerrar_sessao({ teste: 70, bug: 20, setup: 20 })).toContain('somem 100');
+    const relatorio = await f.encerrar_sessao({ teste: 70, bug: 20, setup: 10 });
+    expect(relatorio).toContain('| Divisão do tempo | Teste 70% · Bug 20% · Setup 10% |');
+  });
+
   test('Recusar anotação sem sessão e segunda sessão em andamento', async () => {
     expect(await f.anotar({ tipo: 'bug', texto: 'x' })).toContain('Nenhuma sessão');
     await f.iniciar_sessao({ explorar: 'a loja', descobrir: 'erros' });
@@ -96,6 +103,21 @@ test.describe('MCP · sessão conduzida pelo Claude', () => {
     expect(r).toContain('textbox "Nota"');
     expect(r).toContain('Pix não responde');
     expect(await f.preencher({ campo: 'Campo que não existe', valor: 'x' })).toContain('Não encontrei o campo');
+  });
+
+  test('Marcar o texto da página como dado e manter a navegação no endereço da sessão', async () => {
+    const r = await f.iniciar_sessao({ explorar: 'o checkout', descobrir: 'falhas', url: LOJA });
+    expect(r).toMatch(/<<< conteúdo do sistema em teste[\s\S]*Pagar com Pix[\s\S]*<<< fim do conteúdo do sistema em teste >>>/);
+    await expect(f.navegar({ url: 'http://127.0.0.1:4173/tests/fixtures/loja.html' })).rejects.toThrow(/fica de fora/);
+    expect(await f.navegar({ url: ROTULOS })).toContain('Rótulos parecidos');
+  });
+
+  test('Escolher a opção na lista de rótulo exato mesmo com outra lista de rótulo parecido antes', async () => {
+    await f.iniciar_sessao({ explorar: 'o cadastro', descobrir: 'listas trocadas', url: ROTULOS });
+    const r = await f.escolher_opcao({ campo: 'Estado', opcao: 'RJ' });
+    expect(r).toMatch(/combobox "Estado":[\s\S]*?option "RJ" \[selected\]/);
+    expect(r).toMatch(/combobox "Estado civil":[\s\S]*?option "Solteira" \[selected\]/);
+    expect(await f.escolher_opcao({ campo: 'Lista que não existe', opcao: 'x' })).toContain('Não encontrei a lista');
   });
 
   test('Explicar quando o elemento a clicar não existe na tela', async () => {

@@ -268,6 +268,32 @@ test.describe('Copiar bug', () => {
     expect(md).toContain('| Página | http://localhost:4173/tests/fixtures/loja.html |');
     expect(md).toMatch(/### Erros de console e rede no mesmo minuto\n- `\d\d:\d\d` Erro de JavaScript: TypeError: cupom.valor is undefined/);
   });
+
+  // Texto da página (nome acessível) vai para os passos: não pode virar link ou imagem no ticket.
+  test('Escapar link e imagem vindos da página nos passos do bug copiado', async ({ context, painel }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await iniciarSessao(painel);
+    const loja = await acompanharLoja(context, painel);
+    await loja.evaluate(() => {
+      const b = document.createElement('button');
+      b.setAttribute('aria-label', '[Clique aqui](https://phish.example) ![p](https://px.example/a.gif)');
+      b.textContent = 'x';
+      document.body.prepend(b);
+    });
+    await loja.locator('button', { hasText: /^x$/ }).click();
+    await painel.bringToFront();
+    const auto = painel.locator('.note', { hasText: 'Clique aqui' });
+    await auto.getByRole('button', { name: 'Editar' }).click();
+    await painel.getByLabel('Texto da nota').fill('Botão estranho');
+    await painel.getByRole('group', { name: 'Tipo da nota editada' }).getByRole('button', { name: 'Bug' }).click();
+    await painel.getByRole('button', { name: 'Incluir passos para reproduzir' }).click();
+    await painel.getByRole('button', { name: 'Salvar e confirmar' }).click();
+    await painel.locator('.note', { hasText: 'Botão estranho' }).getByRole('button', { name: 'Copiar bug' }).click();
+    const md = await painel.evaluate(() => navigator.clipboard.readText());
+    expect(md).toContain('Clique aqui');
+    expect(md).not.toMatch(/(^|[^\\])\[Clique aqui\]\(/m);
+    expect(md).not.toMatch(/(^|[^\\])!\[p\]\(/m);
+  });
 });
 
 test.describe('Acesso aos sites', () => {
@@ -311,6 +337,20 @@ test.describe('Atalhos no sistema em teste', () => {
     const nota = painel.locator('.note.t-duv.pendente', { hasText: 'Dúvida marcada neste momento' });
     await expect(nota).toBeVisible();
     await expect(nota.locator('.imgs img')).toHaveCount(1);
+  });
+
+  // #107: fora da sessão o Alt+número é da página (no Mac, Option+número digita ¡ ™ £ ¢ ∞).
+  test('Deixar o Alt+número com a página quando a sessão está pausada', async ({ context, painel }) => {
+    await iniciarSessao(painel);
+    const loja = await acompanharLoja(context, painel);
+    await painel.getByRole('button', { name: 'Pausar' }).click();
+    await expect.poll(async () => {
+      await loja.evaluate(() => { window.__barrado = null; window.addEventListener('keydown', e => { if (e.code === 'Digit3') window.__barrado = e.defaultPrevented; }); });
+      await loja.locator('body').press('Alt+Digit3');
+      return loja.evaluate(() => window.__barrado);
+    }).toBe(false);
+    await painel.waitForTimeout(500);
+    await expect(painel.locator('.note.t-ide')).toHaveCount(0);
   });
 });
 
