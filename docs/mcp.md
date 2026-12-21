@@ -69,7 +69,7 @@ Dicas:
 | Ferramenta | O que faz |
 |---|---|
 | `iniciar_sessao` | Abre o navegador (se preciso) e inicia a sessão com o charter, o tempo e, opcionalmente, o endereço. |
-| `navegar` | Abre um endereço na aba do sistema em teste. |
+| `navegar` | Abre um endereço na aba do sistema em teste, no mesmo host da sessão (para outro endereço, encerre e comece outra sessão). |
 | `ver_pagina` | Devolve o resumo acessível da tela (papéis e nomes dos elementos). |
 | `clicar` | Clica por papel + nome (ex.: `button` "Pagar com Pix"), por nome ou por texto. Se não encontrar, explica e mostra a tela. |
 | `preencher` | Preenche um campo pelo rótulo ou placeholder; `enviar` aperta Enter. |

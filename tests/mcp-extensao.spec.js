@@ -98,6 +98,13 @@ test.describe('MCP · sessão conduzida pelo Claude', () => {
     expect(await f.preencher({ campo: 'Campo que não existe', valor: 'x' })).toContain('Não encontrei o campo');
   });
 
+  test('Marcar o texto da página como dado e manter a navegação no endereço da sessão', async () => {
+    const r = await f.iniciar_sessao({ explorar: 'o checkout', descobrir: 'falhas', url: LOJA });
+    expect(r).toMatch(/<<< conteúdo do sistema em teste[\s\S]*Pagar com Pix[\s\S]*<<< fim do conteúdo do sistema em teste >>>/);
+    await expect(f.navegar({ url: 'http://127.0.0.1:4173/tests/fixtures/loja.html' })).rejects.toThrow(/fica de fora/);
+    expect(await f.navegar({ url: ROTULOS })).toContain('Rótulos parecidos');
+  });
+
   test('Escolher a opção na lista de rótulo exato mesmo com outra lista de rótulo parecido antes', async () => {
     await f.iniciar_sessao({ explorar: 'o cadastro', descobrir: 'listas trocadas', url: ROTULOS });
     const r = await f.escolher_opcao({ campo: 'Estado', opcao: 'RJ' });
