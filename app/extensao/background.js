@@ -70,7 +70,9 @@ function mascaraUrl(url) {
 function decodeURIComponentSeguro(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
 
 async function guardaEvento(ev) {
-  if (ev.url) ev.url = mascaraUrl(ev.url);
+  if (ev.url) ev.url = mascaraUrl(String(ev.url)).slice(0, 2000);
+  // Título e URL vêm da página: com limite, uma página com título gigante não enche o storage (#103).
+  if (ev.titulo != null) ev.titulo = String(ev.titulo).slice(0, 300);
   const chave = `qascout.ev.${ev.ts}.${Math.random().toString(36).slice(2, 7)}`;
   await chrome.storage.local.set({ [chave]: ev });
   await contaNoIndicador(ev);
@@ -165,6 +167,10 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     estado().then(({ acompanha }) => { if (acompanha(sender.tab)) injeta(sender.tab.id); });
     return;
   }
+  // Ligar e desligar a captura e escolher abas só vale vindo de uma página da própria extensão (o
+  // painel); um content script, que roda junto da página em teste, não manda nisso (#103).
+  const daExtensao = typeof sender.url === 'string' && sender.url.startsWith(chrome.runtime.getURL(''));
+  if (msg && ['acompanhar', 'parar', 'capturando'].includes(msg.cmd) && !daExtensao) return;
   if (msg && msg.cmd === 'acompanhar') {
     (async () => {
       const { abas } = await estado();

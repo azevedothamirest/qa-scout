@@ -29,6 +29,9 @@ _21/12/2026_
 - **Atalhos bloqueando caracteres ([#107](https://github.com/azevedothamirest/qa-scout/issues/107)):** `Alt+1…5` e `Alt+Shift+M` eram interceptados mesmo sem sessão, e no Mac impediam digitar `¡ ™ £ ¢ ∞ Â`. Agora os atalhos só valem nas abas acompanhadas com a captura ligada e, no Mac, ficam com o campo quando o foco está num campo editável.
 - **MCP escolhendo a lista errada ([#106](https://github.com/azevedothamirest/qa-scout/issues/106)):** `escolher_opcao` com "Estado" caía em "Estado civil" quando ela vinha antes na página. Agora procura o rótulo exato primeiro e diz quando a lista não existe.
 - **Divisão do tempo (TBS) inventada ([#105](https://github.com/azevedothamirest/qa-scout/issues/105)):** sem ninguém mexer nos controles, o relatório mostrava o 60/25/15 padrão como se fosse medido. Agora mostra "não informada" até alguém ajustar, e o `encerrar_sessao` do MCP aceita `teste`, `bug` e `setup` (múltiplos de 5 somando 100). Sessões antigas continuam como estavam.
+- **Backup com id repetido ([#101](https://github.com/azevedothamirest/qa-scout/issues/101)):** a mesma sessão duas vezes no arquivo virava duas sessões, e a segunda não abria. Agora entra uma vez só.
+- **Copiar bug de nota importada ([#102](https://github.com/azevedothamirest/qa-scout/issues/102)):** um `passo` em formato errado num backup quebrava o botão. Agora `passo` e `origem` são conferidos na importação.
+- **Título e URL sem limite ([#103](https://github.com/azevedothamirest/qa-scout/issues/103)):** passam a ser cortados ao gravar a captura. E ligar a captura ou escolher abas só vale vindo do painel, nunca de um script que roda junto da página.
 
 **🔒 Segurança**
 - **Copiar bug:** passos, página e navegador passam pelo mesmo escape do resto do Markdown, para texto vindo do sistema em teste não virar link ou imagem no ticket.

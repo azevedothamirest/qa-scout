@@ -83,6 +83,25 @@ test.describe('Backup das sessões', () => {
     await expect(page.locator('.row')).toHaveCount(2);
   });
 
+  test('Importar uma vez só a sessão com id repetido dentro do mesmo backup', async ({ page }) => {
+    const sessao = { id: 'repetida1', status: 'done', area: 'Sessão repetida', charter: { explorar: 'a', com: 'b', descobrir: 'c' }, startedAt: Date.now(), notes: [] };
+    const backup = { app: 'qa-scout', formato: 1, sessions: [sessao, { ...sessao }] };
+    await page.getByLabel('Importar backup').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    await expect(page.locator('#toast')).toHaveText(/^1 sessão importada/);
+    await expect(page.locator('.row', { hasText: 'Sessão repetida' })).toHaveCount(1);
+  });
+
+  test('Copiar bug de nota importada com passo em formato errado', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const backup = { app: 'qa-scout', formato: 1, sessions: [{ id: 'passoruim', status: 'done', area: 'Passo estranho', charter: { explorar: 'a', com: 'b', descobrir: 'c' }, startedAt: Date.now(),
+      notes: [{ id: 'p1', type: 'obs', t: 1000, text: 'clique', auto: true, origem: 'clique', passo: { x: 1 } }, { id: 'p2', type: 'bug', t: 2000, text: 'Quebrou' }] }] };
+    await page.getByLabel('Importar backup').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    await page.locator('.row', { hasText: 'Passo estranho' }).click();
+    await page.locator('.note', { hasText: 'Quebrou' }).getByRole('button', { name: 'Copiar bug' }).click();
+    await expect(page.locator('#toast')).not.toHaveText(/erro/i);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('## Quebrou');
+  });
+
   test('Recusar arquivo que não é backup do QA Scout', async ({ page }) => {
     await page.getByLabel('Importar backup').setInputFiles({ name: 'outro.json', mimeType: 'application/json', buffer: Buffer.from('{"nome":"planilha"}') });
     await expect(page.locator('#toast')).toHaveText('Esse arquivo não é um backup do QA Scout.');

@@ -104,6 +104,7 @@ const ID_OK = /^[\w-]{1,40}$/;
 const imgOk = src => typeof src==='string' && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src);
 const num = (v, padrao=0) => Number.isFinite(+v) ? +v : padrao;
 const txt = v => v==null ? '' : String(v);
+const ORIGENS = ['clique','campo','pagina','marca','erro','rede'];
 function normalizaSessao(s){
   if(!ID_OK.test(s.id)) s.id = Math.random().toString(36).slice(2,10);
   ['area','ambiente','testadora','status','navegador'].forEach(k=>{ if(k in s) s[k]=txt(s[k]); });
@@ -120,6 +121,9 @@ function normalizaSessao(s){
     type: TYPES[n.type] && TYPE_ORDER.includes(n.type) ? n.type : 'obs',
     t: num(n.t), text: txt(n.text), url: txt(n.url),
     imgs: Array.isArray(n.imgs) ? n.imgs.filter(imgOk) : [],
+    // passo e origem montam os passos do "Copiar bug": de um backup podem vir em qualquer formato (#102).
+    passo: n.passo==null ? undefined : txt(n.passo),
+    origem: ORIGENS.includes(n.origem) ? n.origem : undefined,
   }));
   return s;
 }
@@ -858,7 +862,8 @@ function importarBackup(txt){
   if(!dados || dados.app!=='qa-scout' || !Array.isArray(dados.sessions)){ toast(t('Esse arquivo não é um backup do QA Scout.')); return; }
   const ids = new Set(state.sessions.map(x=>x.id));
   const validas = dados.sessions.filter(x=>x && x.id && x.charter && Array.isArray(x.notes) && x.status==='done').map(normalizaSessao);
-  const novas = validas.filter(x=>!ids.has(x.id));
+  // O mesmo id repetido dentro do arquivo também conta como já importado (#101).
+  const novas = validas.filter(x=>{ if(ids.has(x.id)) return false; ids.add(x.id); return true; });
   if(!novas.length){ toast(validas.length?t('Todas as sessões desse backup já estão aqui.'):t('Nenhuma sessão encontrada no backup.')); return; }
   state.sessions.push(...novas);
   if(!save()){ state.sessions=state.sessions.filter(x=>!novas.includes(x)); return; }
