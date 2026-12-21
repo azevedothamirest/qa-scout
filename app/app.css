@@ -656,6 +656,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .cafe-aba.min:hover .cafe-aba-txt,.cafe-aba.min:focus-within .cafe-aba-txt{opacity:1}
 @media (prefers-reduced-motion:reduce){.cafe-aba,.cafe-aba-txt{transition:none}}
 @media print{.cafe-aba{display:none}}
+/* A aba fica fixa a 64px do fundo: o rodapé ganha espaço embaixo para os links não ficarem sob ela, e o toast sobe acima dela (#104). */
+body:has(.cafe-aba) .rodape{padding-bottom:calc(64px + 40px + 24px + env(safe-area-inset-bottom,0px))}
+body:has(.cafe-aba) .toast{bottom:calc(64px + 40px + 12px + env(safe-area-inset-bottom,0px))}
 .deck-site{grid-template-columns:repeat(3,minmax(0,1fr))}
 .deck-site .hcard{cursor:default;align-content:start}
 .deck-site .hcard h2{font-size:18px;margin:0}
